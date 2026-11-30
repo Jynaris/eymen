@@ -193,7 +193,12 @@ final class Collector {
             sb.append("  izinler: DUMP=").append(BatteryStatsReader.hasPermission(ctx) ? "var" : "YOK")
                     .append(", BATTERY_STATS=")
                     .append(ctx.checkSelfPermission("android.permission.BATTERY_STATS") == android.content.pm.PackageManager.PERMISSION_GRANTED ? "var" : "YOK")
-                    .append(", Kullanım erişimi=").append(UsageReader.hasAccess(ctx) ? "var" : "YOK").append('\n');
+                    .append(", Kullanım erişimi=").append(UsageReader.hasAccess(ctx) ? "var" : "YOK")
+                    .append(", PACKAGE_USAGE_STATS=")
+                    .append(ctx.checkSelfPermission("android.permission.PACKAGE_USAGE_STATS") == android.content.pm.PackageManager.PERMISSION_GRANTED ? "var" : "YOK")
+                    .append(", INTERACT_ACROSS_USERS=")
+                    .append(ctx.checkSelfPermission("android.permission.INTERACT_ACROSS_USERS") == android.content.pm.PackageManager.PERMISSION_GRANTED ? "var" : "YOK")
+                    .append('\n');
         }
 
         if (act != null) appendActivity(ctx, sb, act, sp, now);
