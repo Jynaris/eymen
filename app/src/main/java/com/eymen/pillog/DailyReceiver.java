@@ -49,6 +49,7 @@ public class DailyReceiver extends BroadcastReceiver {
                     LogWriter.appendTo(app, newBt, "######## YENİ KAYIT DÖNEMİ " + ts + " (önceki: " + oldBt + ") ########\n");
                 } catch (Exception ignored) {
                 }
+                try { LogWriter.archiveOld(app); } catch (Exception ignored) { }
                 notify(app, oldName, newName);
             } finally {
                 schedule(app);
@@ -107,7 +108,7 @@ public class DailyReceiver extends BroadcastReceiver {
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle("Pil Log: kayıt tamamlandı")
                 .setContentText(text)
-                .setStyle(new Notification.BigTextStyle().bigText(text + "\nDosya: İndirilenler/" + LogWriter.FOLDER + "/" + oldName))
+                .setStyle(new Notification.BigTextStyle().bigText(text + "\nDosya: İndirilenler/" + LogWriter.FOLDER + "/" + LogWriter.ARCHIVE + "/" + oldName))
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build();

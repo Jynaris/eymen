@@ -254,6 +254,7 @@ final class Collector {
 
         LogWriter.append(ctx, sb.toString());
         sp.edit().putLong("lastRun", now).apply();
+        try { LogWriter.archiveOld(ctx); } catch (Exception ignored) { } // 10:00 alarmı kaçtıysa da eski dosyalar taşınır
         try { DailyReceiver.schedule(ctx); } catch (Exception ignored) { } // alarm her ihtimale karşı tazelenir
     }
 

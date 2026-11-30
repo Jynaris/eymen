@@ -6,6 +6,7 @@ Arayüzü olmayan (sadece tek seferlik kurulum ekranı olan) bir uygulama. Kurul
 ```
 İndirilenler/PilLog/pil_log_YYYY-MM-DD.txt   (10:00 - ertesi gün 10:00 arası tüm kayıtlar aynı dosyaya eklenir)
 İndirilenler/PilLog/bt_log_YYYY-MM-DD.txt    (tüm Bluetooth kayıtları, aynı dönem ve aynı ekleme mantığıyla)
+İndirilenler/PilLog/log/                     (biten dönemlerin dosyaları buraya taşınır)
 ```
 
 Her sabah **10:00'da** biten dosyanın sonuna "KAYIT SONU" yazılır, "Kayıt alma bitti, yeni kayda geçiliyor"

@@ -110,6 +110,60 @@ final class LogWriter {
         sp.edit().putString(kind + "_name", name).putString(kind + "_uri", created.toString()).apply();
     }
 
+    static final String ARCHIVE = "log";
+
+    /**
+     * Güncel dönemin pil_log_ / bt_log_ dosyaları PilLog/ içinde kalır; daha eskiler PilLog/log/ klasörüne taşınır.
+     * @return taşınan dosya sayısı
+     */
+    static synchronized int archiveOld(Context ctx) {
+        long now = System.currentTimeMillis();
+        String curMain = fileNameFor(now), curBt = btFileNameFor(now);
+        int moved = 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ContentResolver cr = ctx.getContentResolver();
+            String base = Environment.DIRECTORY_DOWNLOADS + "/" + FOLDER + "/";
+            String[] proj = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME};
+            String sel = MediaStore.MediaColumns.RELATIVE_PATH + "=? AND (" + MediaStore.MediaColumns.DISPLAY_NAME
+                    + " LIKE ? OR " + MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?)";
+            String[] args = {base, MAIN_PREFIX + "%", BT_PREFIX + "%"};
+            try (Cursor c = cr.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, proj, sel, args, null)) {
+                while (c != null && c.moveToNext()) {
+                    String name = c.getString(1);
+                    if (name == null || name.equals(curMain) || name.equals(curBt)) continue;
+                    Uri u = Uri.withAppendedPath(MediaStore.Downloads.EXTERNAL_CONTENT_URI, String.valueOf(c.getLong(0)));
+                    ContentValues cv = new ContentValues();
+                    cv.put(MediaStore.MediaColumns.RELATIVE_PATH, base + ARCHIVE + "/");
+                    try {
+                        if (cr.update(u, cv, null, null) > 0) moved++;
+                    } catch (Exception ignored) {
+                        // Başka bir kurulumun oluşturduğu dosyaya yazma hakkı olmayabilir: yerinde kalır
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        } else {
+            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), FOLDER);
+            File arc = new File(dir, ARCHIVE);
+            File[] files = dir.listFiles();
+            if (files != null) {
+                for (File f : files) {
+                    String n = f.getName();
+                    if (!f.isFile() || !(n.startsWith(MAIN_PREFIX) || n.startsWith(BT_PREFIX))) continue;
+                    if (n.equals(curMain) || n.equals(curBt)) continue;
+                    //noinspection ResultOfMethodCallIgnored
+                    arc.mkdirs();
+                    if (f.renameTo(new File(arc, n))) moved++;
+                }
+            }
+        }
+        if (moved > 0) {
+            // Önbellekteki URI'ler taşınan dosyayı gösteriyor olabilir: sıfırla
+            ctx.getSharedPreferences("writer", Context.MODE_PRIVATE).edit().clear().apply();
+        }
+        return moved;
+    }
+
     private static Uri findExisting(ContentResolver cr, String name) {
         String[] proj = {MediaStore.MediaColumns._ID};
         String sel = MediaStore.MediaColumns.DISPLAY_NAME + "=? AND " + MediaStore.MediaColumns.RELATIVE_PATH + "=?";
