@@ -29,6 +29,7 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -70,6 +71,7 @@ public class MainActivity extends Activity {
     private Button runNow, openFile;
     private TextView logText, logMeta, tabMain, tabBt;
     private ScrollView logScroll;
+    private ScrollView page;
     private boolean showBt;
     private String shownName;
     private long shownSize = -1, shownModified = -1;
@@ -248,26 +250,33 @@ public class MainActivity extends Activity {
         logScroll = new ScrollView(this);
         logScroll.setBackground(rounded(cLogBg, 10));
         logScroll.setPadding(px(10), px(8), px(10), px(8));
-        logScroll.setOnTouchListener((v, e) -> {
-            // İç kaydırma, sayfa kaydırmasıyla çakışmasın
-            if (e.getAction() == MotionEvent.ACTION_DOWN || e.getAction() == MotionEvent.ACTION_MOVE) {
-                v.getParent().requestDisallowInterceptTouchEvent(true);
-            }
-            return false;
-        });
         logText = text("", 11, cText, false);
         logText.setTypeface(Typeface.MONOSPACE);
         logText.setTextIsSelectable(true);
-        logScroll.addView(logText);
+        // Uzun satırlar kırılmasın: yatay kaydırma (HorizontalScrollView genişliği sınırlamaz)
+        HorizontalScrollView hScroll = new HorizontalScrollView(this);
+        hScroll.setFillViewport(true);
+        hScroll.setHorizontalScrollBarEnabled(true);
+        hScroll.addView(logText, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        logScroll.addView(hScroll);
+        logText.setOnTouchListener((v, e) -> {
+            // Log kutusundaki kaydırma, sayfa kaydırmasıyla çakışmasın (yalnızca dış sayfayı durdur)
+            if (page != null && (e.getAction() == MotionEvent.ACTION_DOWN || e.getAction() == MotionEvent.ACTION_MOVE)) {
+                page.requestDisallowInterceptTouchEvent(true);
+            }
+            return false;
+        });
         int h = (int) (getResources().getDisplayMetrics().heightPixels * 0.6f);
         log.addView(logScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h));
         updateTabs();
 
-        ScrollView page = new ScrollView(this);
+        page = new ScrollView(this);
         page.setBackgroundColor(cBg);
         page.setFillViewport(true);
+        page.setClipToPadding(true);
         page.addView(root);
-        // Android 15+ uçtan uca çizim: durum/gezinme çubuklarının altında kalmasın
+        // Android 15+ uçtan uca çizim: boşluk kaydırılan içeriğe değil sayfanın kendisine verilir,
+        // böylece kaydırınca içerik durum çubuğunun arkasında görünmez (kırpılır).
         page.setOnApplyWindowInsetsListener((v, insets) -> {
             int top, bottom;
             if (Build.VERSION.SDK_INT >= 30) {
@@ -276,7 +285,7 @@ public class MainActivity extends Activity {
             } else {
                 top = insets.getSystemWindowInsetTop(); bottom = insets.getSystemWindowInsetBottom();
             }
-            root.setPadding(pad, pad + top, pad, pad + bottom);
+            v.setPadding(0, top, 0, bottom);
             return insets;
         });
         return page;
