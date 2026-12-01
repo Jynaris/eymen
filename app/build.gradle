@@ -14,11 +14,27 @@ android {
         versionName '1.9'
     }
 
+    // Sabit imza: anahtar GitHub gizli değişkeninden (PILLOG_KEYSTORE_*) gelir, böylece her derleme
+    // aynı imzayı taşır ve güncellemeler eskisinin üstüne kurulur. Anahtar yoksa debug ile imzalanır.
+    def ksFile = System.getenv('PILLOG_KEYSTORE_FILE')
+    def ksPass = System.getenv('PILLOG_KEYSTORE_PASSWORD')
+    def haveKey = ksFile && ksPass && file(ksFile).exists()
+
+    signingConfigs {
+        if (haveKey) {
+            fixed {
+                storeFile file(ksFile)
+                storePassword ksPass
+                keyAlias 'pillog'
+                keyPassword ksPass
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
-            // Kolay kurulum için release de debug anahtarıyla imzalanır.
-            signingConfig signingConfigs.debug
+            signingConfig haveKey ? signingConfigs.fixed : signingConfigs.debug
         }
     }
 
