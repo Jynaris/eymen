@@ -30,7 +30,7 @@ jobs:
           KS_B64: ${{ secrets.PILLOG_KEYSTORE_B64 }}
         run: |
           if [ -z "$KS_B64" ]; then echo "::error::PILLOG_KEYSTORE_B64 gizli değişkeni yok"; exit 1; fi
-          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/pillog.jks"
+          printf '%s' "$KS_B64" | tr -d '\r\n\t ' | base64 -d > "$RUNNER_TEMP/pillog.jks"
           echo "PILLOG_KEYSTORE_FILE=$RUNNER_TEMP/pillog.jks" >> "$GITHUB_ENV"
 
       - name: APK derle
